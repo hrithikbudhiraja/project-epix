@@ -21,7 +21,7 @@ async function LoginContent({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const error = param(sp.error);
   const message = param(sp.message);
-  const next = param(sp.next) ?? "/chapters";
+  const next = param(sp.next) ?? "/student";
 
   return (
     <main className="mx-auto grid w-full max-w-3xl gap-6 p-6 md:grid-cols-2 md:py-16">

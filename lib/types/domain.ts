@@ -18,42 +18,43 @@ export const TIER_LABELS: Record<Tier, string> = {
   3: "Mastery",
 };
 
-/** Shape of `questions.options_json` for MCQs; null for numeric/short-answer questions. */
+/** Shape of `questions.options_json`: exactly 4 MCQ options with unique keys. */
+export const OptionKeySchema = z.enum(["A", "B", "C", "D"]);
 export const QuestionOptionSchema = z.object({
-  key: z.string().min(1), // "A" | "B" | ...
+  key: OptionKeySchema,
   text_latex: z.string().min(1),
 });
-export const QuestionOptionsSchema = z.array(QuestionOptionSchema).min(2).nullable();
+export const QuestionOptionsSchema = z
+  .array(QuestionOptionSchema)
+  .length(4)
+  .refine((opts) => new Set(opts.map((o) => o.key)).size === opts.length, {
+    message: "option keys must be unique",
+  });
 export type QuestionOption = z.infer<typeof QuestionOptionSchema>;
 
 /*
  * Content conventions for `questions`:
  * - `prompt_latex`: plain text with inline math in `$...$` (display math in `$$...$$`).
- * - `correct_answer`: the option `key` for MCQs (e.g. "B"); otherwise a canonical
- *   short answer, comma-separated for multiple values (e.g. "17, 18").
+ * - `options_json`: 4 MCQ options `[{ key: "A".."D", text_latex }]`.
+ * - `correct_answer`: the option `key` of the right answer (e.g. "B").
  */
 
 /** One narrated beat of a worked solution: on-screen LaTeX + voiceover text. */
 export const StoryboardStepSchema = z.object({
+  /** 1-based, consecutive. */
+  step_number: z.int().positive(),
   /** What is written on screen at this step (pure LaTeX, no `$` delimiters). */
-  latex: z.string().min(1),
+  equation_latex: z.string().min(1),
   /** Voiceover script for Sarvam TTS (Indian English). Plain text, no LaTeX. */
-  narration: z.string().min(1),
-  /** Optional sub-expression of `latex` to visually emphasise. */
-  highlight: z.string().optional(),
-  /** Suggested on-screen time; the video pipeline may stretch it to fit audio. */
-  duration_s: z.number().positive().max(30),
+  spoken_text: z.string().min(1),
 });
+export type StoryboardStep = z.infer<typeof StoryboardStepSchema>;
 
 /** Shape of `questions.solution_storyboard_json`, consumed by scripts/generate-videos.ts. */
-export const SolutionStoryboardSchema = z.object({
-  version: z.literal(1),
-  method: z.string().min(1),
-  steps: z.array(StoryboardStepSchema).min(2),
-  final_answer_latex: z.string().min(1),
-  /** Mistakes the evaluator can diagnose for this question (`attempt_logs.mistake_tag`). */
-  common_mistakes: z
-    .array(z.object({ mistake_tag: z.string().regex(/^[a-z0-9_]+$/), description: z.string().min(1) }))
-    .default([]),
-});
+export const SolutionStoryboardSchema = z
+  .array(StoryboardStepSchema)
+  .min(2)
+  .refine((steps) => steps.every((s, i) => s.step_number === i + 1), {
+    message: "step_number must run 1, 2, 3, ... in order",
+  });
 export type SolutionStoryboard = z.infer<typeof SolutionStoryboardSchema>;

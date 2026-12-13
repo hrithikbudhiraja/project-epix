@@ -36,6 +36,14 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
+  if (!isSignedIn && pathname.startsWith("/api/")) {
+    // API clients get a JSON 401, not an HTML redirect.
+    return NextResponse.json(
+      { error: { code: "unauthenticated", message: "Please sign in." } },
+      { status: 401 },
+    );
+  }
+
   if (!isSignedIn && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -45,7 +53,7 @@ export async function updateSession(request: NextRequest) {
 
   if (isSignedIn && pathname === "/login") {
     const url = request.nextUrl.clone();
-    url.pathname = "/chapters";
+    url.pathname = "/student";
     url.search = "";
     return NextResponse.redirect(url);
   }

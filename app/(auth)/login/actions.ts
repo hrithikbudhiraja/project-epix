@@ -23,7 +23,7 @@ function fail(message: string): never {
 /** Only allow same-site relative redirects. */
 function safeNext(value: FormDataEntryValue | null): string {
   const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/chapters";
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/student";
 }
 
 export async function signIn(formData: FormData) {
@@ -58,7 +58,7 @@ export async function signUp(formData: FormData) {
   if (!data.session) {
     redirect(`/login?message=${encodeURIComponent("Check your email to confirm your account.")}`);
   }
-  redirect("/chapters");
+  redirect("/student");
 }
 
 export async function signOut() {

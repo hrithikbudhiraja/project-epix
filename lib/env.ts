@@ -20,6 +20,15 @@ const serverSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
 });
 
+/**
+ * Optional integration keys: null when unset, so features degrade instead of
+ * crashing (silent videos without Sarvam, "AI unavailable" without Anthropic).
+ */
+export function getOptionalServerKey(name: "ANTHROPIC_API_KEY" | "SARVAM_API_KEY"): string | null {
+  const value = process.env[name]?.trim();
+  return value ? value : null;
+}
+
 /** Server-only secrets. Parsed lazily so importing this module never fails in the browser. */
 export function getServerEnv() {
   return serverSchema.parse({
